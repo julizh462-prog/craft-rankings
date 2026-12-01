@@ -441,8 +441,8 @@ async function loadRankingsFromSupabase(){
   try{
     supabaseLoadError = '';
     const [{data: players, error: playersError}, {data: links, error: linksError}] = await Promise.all([
-      supabaseClient.from('players').select('id,username,region,title,points,sort_order,description,community').order('sort_order',{ascending:true}),
-      supabaseClient.from('player_achievements').select('player_id,achievement_id,wipe_label,note,awarded_at,achievements(name,description,icon,is_special,sort_order)').order('awarded_at',{ascending:true})
+      supabaseClient.from('players').select('id,username,region,title,points,sort_order,description,community,avatar_url').order('sort_order',{ascending:true}),
+      supabaseClient.from('player_achievements').select('id,player_id,achievement_id,wipe_label,note,awarded_at,achievements(id,name,description,icon_url,is_special,sort_order)').order('awarded_at',{ascending:true})
     ]);
     if(playersError) throw playersError;
     if(linksError) throw linksError;
@@ -452,10 +452,13 @@ async function loadRankingsFromSupabase(){
       if(!a) return;
       (achievementsByPlayer[link.player_id] ||= []).push({
         name:a.name||'Достижение',
-        photo:a.icon||'',
+        photo:a.icon_url||'',
         description:a.description||'',
-        awardedBy:'',
-        awardedWhen:[link.wipe_label,link.awarded_at?new Date(link.awarded_at).toLocaleDateString('ru-RU'):''].filter(Boolean).join(' · '),
+        _linkId:link.id,
+        _achievementId:link.achievement_id,
+        _awardedAt:link.awarded_at,
+        awardedBy:link.note||'',
+        awardedWhen:link.wipe_label||'',
         note:link.note||'',
         special:!!a.is_special
       });
@@ -467,9 +470,9 @@ async function loadRankingsFromSupabase(){
         id:p.id,
         name:p.username||'',
         title:p.title||p.region||'',
-        photo:'',
-        description:p.description||'',
         photo:p.avatar_url||'',
+        description:p.description||'',
+        _originalAchievementLinkIds:(achievementsByPlayer[p.id]||[]).map(a=>a._linkId),
         points:p.points||0,
         achievements:achievementsByPlayer[p.id]||[]
       });
@@ -493,8 +496,54 @@ async function loadRankingsFromSupabase(){
   }
 }
 
+async function uploadImageToStorage(value,folder){
+  if(!value || !value.startsWith('data:')) return value||null;
+  const response=await fetch(value);
+  const blob=await response.blob();
+  const ext=(blob.type.split('/')[1]||'png').replace('jpeg','jpg').replace(/[^a-z0-9]/gi,'')||'png';
+  const path=`${folder}/${crypto.randomUUID()}.${ext}`;
+  const {error}=await supabaseClient.storage.from('craft-assets').upload(path,blob,{contentType:blob.type||'image/png',upsert:false});
+  if(error) throw error;
+  const {data}=supabaseClient.storage.from('craft-assets').getPublicUrl(path);
+  return data.publicUrl;
+}
+async function savePlayerAchievements(player){
+  const {data:existingLinks,error:linksError}=await supabaseClient.from('player_achievements').select('id,achievement_id').eq('player_id',player.id);
+  if(linksError) throw linksError;
+  const keptIds=[];
+  for(let i=0;i<(player.achievements||[]).length;i++){
+    const a=player.achievements[i];
+    const iconUrl=await uploadImageToStorage(a.photo,`achievements/${player.id}`);
+    const achievementPayload={name:a.name||'Достижение',description:a.description||'',icon_url:iconUrl,is_special:!!a.special,sort_order:i+1};
+    let achievementId=a._achievementId;
+    if(achievementId){
+      const {error}=await supabaseClient.from('achievements').update(achievementPayload).eq('id',achievementId);
+      if(error) throw error;
+    }else{
+      const {data,error}=await supabaseClient.from('achievements').insert(achievementPayload).select('id').single();
+      if(error) throw error;
+      achievementId=data.id;
+      a._achievementId=achievementId;
+    }
+    const linkPayload={player_id:player.id,achievement_id:achievementId,wipe_label:a.awardedWhen||null,note:a.awardedBy||a.note||null,awarded_at:a._awardedAt||new Date().toISOString()};
+    if(a._linkId){
+      const {error}=await supabaseClient.from('player_achievements').update(linkPayload).eq('id',a._linkId);
+      if(error) throw error;
+      keptIds.push(a._linkId);
+    }else{
+      const {data,error}=await supabaseClient.from('player_achievements').insert(linkPayload).select('id').single();
+      if(error) throw error;
+      a._linkId=data.id;
+      keptIds.push(data.id);
+    }
+    a.photo=iconUrl||'';
+  }
+  const removed=(existingLinks||[]).filter(link=>!keptIds.includes(link.id)).map(link=>link.id);
+  if(removed.length){const {error}=await supabaseClient.from('player_achievements').delete().in('id',removed);if(error)throw error;}
+}
 async function savePlayerToSupabase(player){
   if(!currentAdminUser) throw new Error('Сначала войди в аккаунт администратора.');
+  player.photo=await uploadImageToStorage(player.photo,`players/${activeTab.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`);
   const payload={
     username:player.name.trim(),
     title:player.title||null,
@@ -512,6 +561,7 @@ async function savePlayerToSupabase(player){
   }
   if(result.error) throw result.error;
   if(result.data?.id) player.id=result.data.id;
+  await savePlayerAchievements(player);
 }
 async function deletePlayerFromSupabase(player){
   if(!player.id) return;
