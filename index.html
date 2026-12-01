@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCTIERS — Rankings (prototype)</title>
+<style>
+:root{
+  --page:#10151c;--panel:#151c26;--panel-hover:#192331;--line:#1e2936;
+  --text:#e7edf7;--muted:#75869c;--blue:#8ebeff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font-family:Inter,Arial,sans-serif;font-size:14px}
+button,input{font:inherit}
+button{color:inherit}
+button,a,.player,.tab,.search,.profile-links span{transition:background-color .18s ease,color .18s ease,
+  border-color .18s ease,filter .18s ease,transform .18s ease,box-shadow .18s ease,opacity .18s ease}
+.page{width:min(924px,calc(100% - 28px));margin:18px auto 50px}
+.topbar{
+  height:44px;background:#151c26;border:1px solid #1d2734;border-radius:12px;
+  display:flex;align-items:center;padding:0 12px;gap:12px;box-shadow:0 4px 18px #080c12aa
+}
+.logo{display:block;width:145px;height:40px;object-fit:contain;flex:none;margin-right:35px}
+.nav{display:flex;align-items:center;gap:14px;white-space:nowrap;flex:1}
+.nav a{color:#aab8ca;text-decoration:none;display:flex;align-items:center;gap:5px;font-size:13px}
+.nav a.active{color:#f2f6fc;font-weight:700}
+.nav .ico{font-size:15px}
+.flag{font-size:17px;flex:none}
+.search{width:184px;min-width:145px;height:29px;border-radius:18px;background:#202a38;
+  display:flex;align-items:center;padding:0 10px;color:#8290a4;gap:7px;flex:none}
+.search input{background:none;border:0;outline:0;color:#e7edf7;width:100%;font-size:12px;min-width:0}
+.search input::placeholder{color:#7d8b9e}
+
+.topbar{position:relative;z-index:20}
+.language-wrap{position:relative;flex:none}
+.language-toggle{border:0;background:transparent;padding:3px 4px;cursor:pointer;line-height:1}
+.language-toggle:hover{filter:brightness(1.15)}
+.language-menu{display:none;position:absolute;top:calc(100% + 10px);right:-6px;width:240px;
+  padding:10px 11px 12px;background:#151c26;border:1px solid #293443;border-radius:9px;
+  box-shadow:0 12px 30px #0009;z-index:100}
+.language-menu.open{display:block}
+.language-title{font-size:10px;font-weight:800;color:#8794a7;margin:0 0 8px 2px}
+.language-grid{display:grid;grid-template-columns:1fr 1fr;gap:3px 7px}
+.language-option{height:27px;border:0;border-radius:6px;background:transparent;color:#aab5c5;
+  display:flex;align-items:center;gap:7px;padding:0 5px;text-align:left;font-size:11px;cursor:pointer}
+.language-option:hover{background:#202b3b;color:#f0f4fa}
+.language-option.selected{background:#202b3b;color:#f3f6fb;font-weight:700}
+.language-option .lang-flag{font-size:14px;width:17px;flex:none}
+.language-option .check{margin-left:auto;color:#dce7f5}
+
+.tabs{display:flex;align-items:stretch;width:790px;max-width:100%;
+  margin-top:36px;height:41px;gap:2px}
+.tab{width:78px;flex:none;border:1px solid #1c2734;background:#141b25;color:#536174;
+  border-radius:15px 15px 0 0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:2px;font-size:11px;font-weight:700;cursor:pointer;padding:0;min-width:0}
+.category-tab{width:96px;border-radius:0!important;cursor:default!important;font-size:12px;
+  color:#718096;background:#141b25;border-bottom:1px solid #1c2734;pointer-events:none}
+.category-tab:hover{transform:none!important;background:#141b25!important;color:#718096!important;
+  border-color:#1c2734!important;filter:none!important;box-shadow:none!important}
+.tab-button.active{color:#fff;border-bottom:2px solid #dce8f8;background:#182230}
+.tab .tabicon{font-size:17px;line-height:18px}
+.tab.active{color:#fff;border-bottom:2px solid #dce8f8;background:#182230}
+.tab:hover{color:#dce8f8;background:#1b2735;transform:translateY(-2px)}
+.tab.active:hover{background:#202d3d}
+.category-tab,.category-tab:hover{transition:none!important}
+.nav a:hover{color:#fff;filter:brightness(1.15)}
+.search:focus-within{background:#263448;box-shadow:0 0 0 1px #344b68}
+.heading{height:74px;background:#151c26;border:1px solid #1d2734;border-top:0;
+  border-radius:0 12px 0 0;padding:8px 20px;position:relative}
+.heading h1{font-size:16px;margin:0 0 3px;font-weight:800}
+.heading p{margin:0;color:#8da0b8;font-size:10px}
+.info{position:absolute;right:180px;top:11px;background:#202b3b;color:#e6edf7;
+  border:0;border-radius:6px;padding:7px 10px;font-size:10px;font-weight:700}
+.server{position:absolute;right:14px;top:5px;display:flex;align-items:center;gap:7px;
+  font-size:9px;color:#9eb0c8}
+.server .chest{font-size:29px}
+.server strong{display:block;color:#e8eff9;font-size:9px}
+.server small{display:inline-block;background:#202c3b;border-radius:4px;padding:3px 5px;
+  color:white;font-size:9px;margin-top:3px}
+.table-head{height:28px;display:grid;grid-template-columns:110px minmax(0,1fr) 235px;
+  align-items:center;color:#354357;font-size:10px;font-weight:800;padding:0 22px}
+.table-head span:last-child{text-align:center}
+.player{height:55px;margin:0 22px 5px;background:#151c26;border:1px solid #1d2734;
+  border-radius:0 11px 11px 0;display:grid;grid-template-columns:110px minmax(0,1fr) 235px;
+  align-items:center;overflow:hidden}
+.rankbox{height:100%;display:flex;align-items:center;padding-left:9px;position:relative;
+  font-size:24px;font-weight:1000;font-style:italic;color:#f5f7fb;text-shadow:1px 2px #000;gap:4px}
+.rankbox{isolation:isolate}
+.rankbox::before{
+  content:"";position:absolute;inset:0 auto 0 0;width:100px;height:100%;
+  z-index:-1;background:#1d2938;
+  clip-path:polygon(0 0,100% 0,82% 100%,0 100%);
+}
+.rankbox.top1,.rankbox.top2,.rankbox.top3{color:#fff;font-size:24px;text-shadow:1px 2px 2px #26313c}
+.rankbox.top1::before{background:linear-gradient(135deg,#ffd05b 0%,#edb638 100%)}
+.rankbox.top2::before{background:linear-gradient(135deg,#b3c0c8 0%,#8496a1 100%)}
+.rankbox.top3::before{background:linear-gradient(135deg,#d47b43 0%,#a95326 100%)}
+.rankbox:not(.top1):not(.top2):not(.top3){color:#e9eff7}
+.rankbox.top1::after,.rankbox.top2::after,.rankbox.top3::after{
+  content:"";position:absolute;inset:0 auto 0 0;width:100px;z-index:0;pointer-events:none;
+  clip-path:polygon(0 0,100% 0,82% 100%,0 100%);
+  background:linear-gradient(125deg,transparent 0%,rgba(255,255,255,.04) 28%,
+    rgba(255,255,255,.42) 43%,rgba(255,255,255,.10) 49%,transparent 63%);
+  background-size:260% 100%;background-position:160% 0;
+  animation:podiumSheen 3.8s ease-in-out infinite;
+}
+.rankbox.top2::after{animation-delay:.45s}
+.rankbox.top3::after{animation-delay:.9s}
+@keyframes podiumSheen{
+  0%,12%{background-position:160% 0}
+  72%,100%{background-position:-160% 0}
+}
+.rank-number{position:relative;z-index:1;min-width:36px}
+.avatar{width:37px;height:43px;object-fit:contain;image-rendering:pixelated;align-self:end;margin-left:0}
+.identity{display:flex;align-items:center;gap:7px;min-width:0}
+.name{font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:11px;color:#6e8db4;margin-top:3px;white-space:nowrap}
+.medal{color:#f4bd38;font-size:13px;margin-right:4px}
+.region{justify-self:center;width:27px;height:28px;border-radius:6px;display:grid;place-items:center;
+  font-weight:900;font-size:14px}
+.region.na{background:#482a36;color:#ff6374}.region.eu{background:#164a32;color:#5af083}
+.region.me{background:#5b5129;color:#ffe36a}
+.tiers{justify-self:stretch;min-width:0;height:40px;margin:0 10px 0 0;padding:0 9px;display:flex;align-items:center;justify-content:flex-start;gap:6px;overflow:hidden;border:1px solid #263344;border-radius:12px;background:#111923}
+.tier{appearance:none;-webkit-appearance:none;width:22px;height:24px;min-width:0;flex:0 0 22px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  padding:0;margin:0;border:0;border-radius:6px;background:transparent;box-shadow:none;
+  color:inherit;line-height:1;cursor:pointer;outline-offset:2px}
+.tier:focus-visible{outline:2px solid #6f9bc9}
+.tier img{display:block;width:21px;height:21px;max-width:21px;max-height:21px;
+  object-fit:cover;border:0;outline:0;box-shadow:none;border-radius:6px;background:transparent}
+.tier::before,.tier::after{content:none!important}
+.tier .symbol{width:21px;height:21px;border-radius:6px;background:#0d131b;border:1px solid #263344;
+  display:grid;place-items:center;font-size:12px}
+.tier b{font-size:9px;color:#ffc34c;line-height:12px}
+.tier b.orange{color:#ff8848}.tier b.purple{color:#b6a2ff}.tier b.gray{color:#a6b0bd}
+.player:hover{background:var(--panel-hover);border-color:#344457;transform:translateY(-1px)}
+.empty-player{cursor:default!important}.empty-identity{height:100%;padding-left:7px}.empty-label{font-size:13px;color:#46566b;font-style:italic}.empty-region{display:none!important}.empty-tiers{min-height:100%}
+.player:active{transform:translateY(0)}
+/* Controls for saved players, visible only in edit mode */
+.player.admin-existing{position:relative;grid-template-columns:24px 86px minmax(0,1fr) 235px 38px;padding-right:4px}
+.drag-handle{grid-column:1;grid-row:1;align-self:stretch;display:flex;align-items:center;justify-content:center;
+  color:#71839a;cursor:grab;user-select:none;font-size:17px;letter-spacing:-3px;touch-action:none}
+.drag-handle:active{cursor:grabbing;color:#dbe7f6}
+.admin-existing .rankbox{grid-column:2;grid-row:1;padding-left:7px}
+.admin-existing .identity{grid-column:3;grid-row:1}
+.admin-existing .tiers{grid-column:4;grid-row:1}
+.player-admin-actions{grid-column:5;grid-row:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:100%}
+.player-admin-actions button{width:27px;height:23px;border:1px solid transparent;border-radius:6px;display:grid;place-items:center;
+  color:#fff;font-size:14px;line-height:1;cursor:pointer;padding:0}
+.player-admin-actions .remove-existing{background:#a91f32;border-color:#e23a4f;color:#fff}
+.player-admin-actions .edit-existing{background:#168346;border-color:#31bd6a;color:#fff}
+.player-admin-actions button:hover{filter:brightness(1.2);transform:scale(1.06)}
+.player.dragging{opacity:.42;border-color:#8ebeff}
+.player.drag-over{box-shadow:0 -2px 0 #8ebeff}
+.admin-mode .player.admin-existing{cursor:default}
+@media(max-width:650px){.player.admin-existing{grid-template-columns:20px 58px minmax(0,1fr) 105px 32px;padding-right:2px}.admin-existing .rankbox{padding-left:3px}.player-admin-actions button{width:24px;height:21px}.drag-handle{font-size:14px}}
+.avatar{transition:transform .18s ease}
+.player:hover .avatar{transform:translateY(-2px) scale(1.04)}
+.info:hover,.modal-close:hover{filter:brightness(1.2);transform:scale(1.04);cursor:pointer}
+.modal-backdrop{opacity:0;pointer-events:none;transition:opacity .2s ease}
+.modal-backdrop.open{display:flex;opacity:1;pointer-events:auto}
+.profile-modal,.info-modal{transform:translateY(8px) scale(.98);opacity:.8;transition:transform .2s ease,opacity .2s ease}
+.modal-backdrop.open .profile-modal,.modal-backdrop.open .info-modal{transform:translateY(0) scale(1);opacity:1}
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;
+  align-items:center;justify-content:center;z-index:50;padding:18px}
+.profile-modal{width:384px;max-width:100%;background:#151c27;border-radius:19px;
+  padding:66px 30px 24px;position:relative;text-align:center;box-shadow:0 18px 70px #0009}
+.info-modal{width:520px;max-width:100%;max-height:85vh;overflow:auto;background:#151c27;border:1px solid #29384b;border-radius:16px;padding:30px 28px 25px;position:relative;box-shadow:0 18px 70px #0009;color:#dce6f4;text-align:left}
+.info-modal h2{margin:0 48px 18px 0;font-size:21px;color:#f0f5fc}
+.info-modal h3{margin:18px 0 6px;font-size:13px;color:#f0c96a}
+.info-modal p{margin:6px 0;color:#aebed2;font-size:13px;line-height:1.6}
+.info-modal .modal-close{right:16px;top:14px}
+.modal-close{position:absolute;right:29px;top:24px;width:36px;height:36px;border:0;
+  border-radius:50%;background:#263242;color:#dce5f1;font-size:27px;line-height:30px;cursor:pointer}
+.profile-avatar{width:84px;height:84px;border-radius:50%;border:1px solid #e8bd3d;
+  object-fit:cover;image-rendering:pixelated;background:#202b39}
+.profile-modal h2{font-size:22px;margin:2px 0 12px;color:#e7edf7}
+.profile-title{display:inline-block;background:#49452c;color:#ffd33e;border-radius:18px;
+  padding:6px 12px;font-size:13px;font-weight:800}
+.profile-region{font-size:15px;color:#a8bdd7;font-weight:700;margin:14px 0}
+.profile-links{display:flex;justify-content:center;gap:7px;margin-bottom:8px}
+.profile-links span{background:#202b3b;color:#9eb9da;border-radius:7px;padding:6px 9px;font-size:10px}
+.profile-section{text-align:left;margin-top:8px}
+.profile-label{font-size:17px;color:#a9bdd7;margin:8px 0}
+.profile-place{height:36px;border:1px solid #2b394b;border-radius:7px;display:flex;align-items:center;overflow:hidden}
+.place-rank{height:100%;width:72px;display:flex;align-items:center;padding-left:9px;
+  background:linear-gradient(110deg,#f4bd42 0 75%,transparent 75%);font-size:22px;
+  font-weight:1000;font-style:italic;color:white;text-shadow:1px 2px #000}
+.place-result{font-weight:800;font-size:14px;white-space:nowrap}
+.place-result small{font-size:11px;color:#8daed2;font-weight:400}
+.profile-tier-box{display:flex;justify-content:space-between;gap:3px;padding:9px 8px;
+  border:1px solid #2b394b;border-radius:8px}
+.profile-tier-box .tier{width:29px}
+.profile-tier-box .tier .symbol{width:23px;height:23px}
+
+
+/* Achievement hover tooltip and detail window */
+.achievement-tooltip{position:relative;cursor:pointer}
+.achievement-tooltip::after{
+ content:attr(data-tooltip);position:absolute;left:50%;bottom:calc(100% + 9px);
+ transform:translate(-50%,4px);opacity:0;pointer-events:none;white-space:nowrap;
+ background:#202b3b;border:1px solid #40536b;color:#edf4ff;padding:6px 9px;
+ border-radius:7px;font-size:11px;font-weight:700;box-shadow:0 7px 20px #0008;
+ z-index:40;transition:opacity .15s ease,transform .15s ease
+}
+.achievement-tooltip:hover::after,.achievement-tooltip:focus-visible::after{opacity:1;transform:translate(-50%,0)}
+.achievement-chip-wrap{position:relative;width:29px;height:29px;flex:none}
+.achievement-chip-wrap .achievement-chip{width:29px;height:29px}
+.achievement-chip-wrap .achievement-chip img{width:23px;height:23px}
+.achievement-manage{position:absolute;right:-5px;top:-7px;display:none;gap:2px;z-index:3}
+.admin-mode .achievement-chip-wrap:hover .achievement-manage{display:flex}
+.achievement-manage button{width:15px;height:15px;padding:0;border:1px solid #34465c;border-radius:4px;
+ background:#202b3b;color:#fff;font-size:9px;line-height:12px;cursor:pointer}
+.achievement-manage .ach-edit{background:#168346;border-color:#31bd6a}
+.achievement-manage .ach-delete{background:#a91f32;border-color:#e23a4f}
+.achievement-form .form-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.achievement-form .form-fields textarea{grid-column:1/-1}
+.achievement-form .form-fields input:nth-child(3){grid-column:1}
+.achievement-form .form-fields input:nth-child(4){grid-column:2}
+.achievement-detail-modal{width:590px;max-width:100%;background:#151c27;border:1px solid #2a394b;
+ border-radius:24px;overflow:hidden;position:relative;box-shadow:0 18px 70px #000b}
+.achievement-detail-top{display:grid;grid-template-columns:150px 1fr;min-height:145px;border-bottom:1px solid #2b394b}
+.achievement-detail-image-wrap{display:grid;place-items:center;padding:18px;border-right:1px solid #2b394b}
+.achievement-detail-image{width:104px;height:104px;object-fit:cover;border-radius:12px;background:#202b39;border:1px solid #34465c}
+.achievement-detail-intro{display:flex;flex-direction:column;justify-content:center;gap:10px;padding:24px 28px}
+.achievement-detail-intro p{margin:0;color:#a8bad0;font-size:12px;line-height:1.5}
+.achievement-detail-name{width:100%;border:1px solid #2b394b;border-radius:8px;background:#202b3b;padding:10px 12px;font-size:17px;font-weight:800;color:#e7edf7}
+.achievement-detail-bottom{display:grid;grid-template-columns:150px 1fr;min-height:180px}
+.achievement-detail-meta{padding:20px 17px;border-right:1px solid #2b394b;color:#9eb2cb;font-size:12px;line-height:1.7}
+.achievement-detail-description{padding:20px 24px;color:#cbd7e7;font-size:13px;line-height:1.65;white-space:pre-wrap}
+.achievement-detail-description strong{display:block;color:#9eb2cb;margin-bottom:8px;font-size:11px;letter-spacing:.04em}
+.achievement-detail-modal .modal-close{right:12px;top:12px}
+@media(max-width:520px){
+ .achievement-detail-top,.achievement-detail-bottom{grid-template-columns:100px 1fr}
+ .achievement-detail-image{width:72px;height:72px}
+ .achievement-detail-intro{padding:18px 15px}
+ .achievement-detail-meta{padding:15px 10px}
+ .achievement-detail-description{padding:15px}
+ .achievement-form .form-fields{grid-template-columns:1fr}
+ .achievement-form .form-fields input:nth-child(3),.achievement-form .form-fields input:nth-child(4){grid-column:1}
+}
+
+/* Craft admin editor prototype */
+.admin-toggle{position:static;flex:1;min-width:150px;height:30px;border:1px solid #35465b;background:#202b3b;color:#dce8f8;border-radius:8px;padding:0 12px;font-size:10px;font-weight:800;cursor:pointer;white-space:nowrap}
+.admin-toggle.active{background:#294b3b;border-color:#3e795c;color:#b9f4d0}
+.auth-modal{position:relative;width:min(390px,calc(100% - 28px));background:#151c26;border:1px solid #2a394b;border-radius:13px;padding:24px;box-shadow:0 20px 60px #000b}
+.auth-modal h2{margin:0 0 7px;font-size:18px}.auth-modal p{color:#91a3ba;font-size:12px;line-height:1.5;margin:0 0 17px}
+.auth-modal label{display:block;color:#aabbd0;font-size:11px;font-weight:700;margin:12px 0 5px}
+.auth-modal input{width:100%;height:38px;border:1px solid #314258;border-radius:7px;background:#101823;color:#eef4fc;padding:0 10px;outline:none}
+.auth-modal input:focus{border-color:#8ebeff;box-shadow:0 0 0 2px #8ebeff22}
+.auth-submit,.auth-logout{width:100%;height:37px;border:1px solid #46658a;border-radius:7px;background:#263b55;color:#f1f6ff;font-size:12px;font-weight:800;cursor:pointer;margin-top:16px}
+.auth-logout{background:#35232a;border-color:#70404d;margin-top:8px}.topbar-logout{width:auto;min-width:64px;height:30px;margin:0;padding:0 10px;flex:none;font-size:10px}.topbar [hidden]{display:none!important}.auth-message{min-height:17px;margin-top:10px;color:#ffb6b6;font-size:11px;line-height:1.4}.auth-message.ok{color:#9fe0b8}
+.auth-status{font-size:11px;color:#a8c9b3;margin:10px 0 0}
+.heading .info{right:170px}
+.admin-note{display:none;margin:10px 22px 12px;padding:9px 12px;border:1px dashed #34465c;border-radius:8px;color:#91a5bf;font-size:11px}
+.admin-mode .admin-note{display:block}
+.admin-add{margin:8px 22px 14px;width:calc(100% - 44px);min-height:62px;border:1px dashed #43566f;border-radius:10px;background:#141c27;color:#a9bdd5;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+.admin-add:hover{border-color:#8ebeff;background:#192638;color:#fff}
+.admin-add .plus{font-size:27px;color:#8ebeff;font-weight:300}
+.player.editor-row{height:auto;min-height:92px;padding:8px 0;overflow:visible;grid-template-columns:110px minmax(0,1fr) 235px;cursor:default}
+.editor-row .rankbox{min-height:86px}
+.editor-main{display:flex;align-items:center;gap:12px;min-width:0;padding:0 10px}
+.photo-picker{width:66px;height:66px;flex:none;border:1px dashed #536981;border-radius:8px;background:#101721;color:#8fa5bf;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;font-size:10px;text-align:center;overflow:hidden}
+.photo-picker img{width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.photo-picker .photo-icon{font-size:22px}
+.editor-fields{display:flex;flex-direction:column;gap:7px;min-width:0;flex:1}
+.editor-fields input,.achievement-form input,.achievement-form textarea{width:100%;min-width:0;border:1px solid #2b3a4d;background:#101721;color:#e7edf7;border-radius:6px;padding:8px 9px;outline:none;font-size:12px}
+.editor-fields input:focus,.achievement-form input:focus,.achievement-form textarea:focus{border-color:#6f9bc9}
+.editor-fields input::placeholder,.achievement-form input::placeholder,.achievement-form textarea::placeholder{color:#697d96}
+.editor-achievements{grid-column:3;grid-row:1;align-self:center;justify-self:stretch;display:flex;align-items:center;flex-wrap:nowrap;gap:6px;padding:0 9px;margin:0 10px 0 0;border:1px solid #263344;border-radius:12px;background:#111923;min-height:40px;height:40px;overflow-x:auto;overflow-y:hidden;cursor:grab;scrollbar-width:none;-ms-overflow-style:none}
+.editor-achievements::before{content:none}
+.editor-achievements::-webkit-scrollbar,.tiers::-webkit-scrollbar{display:none;width:0;height:0}
+.tiers{cursor:ew-resize;scrollbar-width:none;-ms-overflow-style:none}
+.achievement-chip{width:25px;height:25px;flex:none;display:grid;place-items:center;background:#202b3b;border:1px solid #2c3b4e;border-radius:6px;padding:1px;color:#c5d4e7;font-size:0;cursor:default}
+.achievement-chip img{width:21px;height:21px;flex:none;object-fit:cover;border-radius:4px;image-rendering:pixelated}
+.add-achievement{width:25px;height:25px;flex:none;border:1px dashed #536981;border-radius:7px;background:#111923;color:#9eb8d6;font-size:22px;cursor:pointer}
+.editor-actions{grid-column:2/4;display:flex;justify-content:flex-end;gap:7px;padding:8px 10px 0}
+.editor-actions button,.achievement-form button{border:1px solid #35465b;border-radius:6px;padding:7px 11px;background:#202b3b;color:#dce8f8;font-size:10px;font-weight:800;cursor:pointer}
+.editor-actions .save-player,.achievement-form .save-achievement{background:#24533c;border-color:#367a56;color:#c7f5d8}
+.editor-actions .delete-player{background:#492a32;border-color:#74404c;color:#ffc3ca}
+.achievement-form{grid-column:2/4;border:1px solid #34465c;background:#111923;border-radius:9px;padding:10px;display:grid;grid-template-columns:58px 1fr;gap:8px;margin:8px 10px 0}
+.achievement-form .badge-picker{width:60px;height:60px;aspect-ratio:1/1;border:1px dashed #536981;border-radius:9px;display:grid;place-items:center;color:#8fa5bf;cursor:pointer;overflow:hidden;font-size:22px;padding:0}
+.achievement-form .badge-picker img{display:block;width:100%;height:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px;image-rendering:pixelated}
+.achievement-form .form-fields{display:flex;flex-direction:column;gap:6px}
+.achievement-form textarea{resize:vertical;min-height:48px}
+.achievement-form .form-actions{grid-column:1/3;display:flex;justify-content:flex-end;gap:7px}
+.public-achievements{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-top:8px}
+.public-achievement{background:#202b3b;border:1px solid #2d3d50;border-radius:8px;padding:8px;text-align:center;cursor:pointer;color:#e7edf7}
+.public-achievement img{width:44px;height:44px;aspect-ratio:1/1;object-fit:cover;border-radius:8px;image-rendering:pixelated}
+.public-achievement b{display:block;font-size:11px;margin-top:5px;color:#e7edf7}
+.public-achievement p{font-size:10px;color:#9aabc0;margin:5px 0 0}
+.empty-state{margin:8px 22px 14px;padding:20px;text-align:center;color:#63758d;border:1px dashed #2b394b;border-radius:10px;font-size:12px}
+@media(max-width:650px){.admin-toggle{position:static;flex:0 1 auto;min-width:0;margin-left:0;padding:0 8px;font-size:9px}.heading .info{display:none}.player.editor-row{grid-template-columns:58px minmax(0,1fr);margin-left:5px;margin-right:5px}.editor-achievements,.editor-actions,.achievement-form{grid-column:2}.editor-main{padding:0 5px;gap:7px}.photo-picker{width:54px;height:60px}.editor-fields input{font-size:10px}.admin-add{width:calc(100% - 10px);margin-left:5px}.admin-note{margin-left:5px;margin-right:5px}}
+@media(max-width:850px){
+  .topbar{gap:9px}.logo{margin-right:5px}.nav{gap:9px}.nav a{font-size:11px}
+  .search{width:150px;min-width:120px}
+  .table-head,.player{grid-template-columns:110px minmax(0,1fr) 220px}
+  .table-head{padding:0 12px}.player{margin-left:12px;margin-right:12px}
+  .info{right:165px}
+}
+@media(max-width:650px){
+  .page{width:calc(100% - 16px);margin-top:8px}
+  .topbar{height:auto;min-height:48px;flex-wrap:wrap;padding:9px}
+  .logo{margin-right:auto}.nav{order:3;overflow:auto;width:100%;padding:5px 0}
+  .search{width:150px}.tabs{grid-template-columns:repeat(5,1fr);width:100%;height:auto;margin-top:18px}
+  .tab{height:42px;border-radius:9px}.category-tab{width:96px;border-radius:0!important}.heading{height:85px;padding:10px}
+  .heading h1{font-size:14px}.info{right:10px;top:48px}.server{display:none}
+  .table-head{grid-template-columns:58px minmax(110px,1fr) 130px;padding:0 5px}
+  .player{grid-template-columns:58px minmax(110px,1fr) 130px;margin-left:5px;margin-right:5px;height:53px}
+  .rankbox{font-size:19px;padding-left:5px;gap:1px}.rankbox::before{width:100px}.rankbox::after{width:100px}.avatar{width:27px;height:37px}
+  .identity{gap:4px}.name{font-size:12px}.sub{font-size:9px}
+  .tiers{gap:2px;padding-right:4px}.tier{width:14px}.tier .symbol{width:17px;height:17px;font-size:10px}
+  .tier b{font-size:8px}
+}
+
+.tiers,.editor-achievements{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;cursor:grab;user-select:none}
+.tiers::-webkit-scrollbar,.editor-achievements::-webkit-scrollbar{display:none;width:0;height:0}
+.tiers.is-dragging,.editor-achievements.is-dragging{cursor:grabbing}
+.tiers img,.editor-achievements img{-webkit-user-drag:none;user-drag:none}
+
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="topbar">
+    <img class="logo" src="craft-community-wordmark.png" alt="Ranking Community Craft Squad">
+    <div class="nav"></div>
+    <div class="language-wrap">
+      <button class="flag language-toggle" id="languageToggle" type="button" aria-label="Выбрать язык" aria-expanded="false">🇷🇺</button>
+      <div class="language-menu" id="languageMenu" aria-label="Language selection">
+        <div class="language-title" id="languageTitle">ЯЗЫК</div>
+        <div class="language-grid" id="languageGrid"></div>
+      </div>
+    </div>
+    <label class="search">⌕ <input id="search" placeholder="Поиск игрока..."></label>
+    <button class="admin-toggle" id="adminToggle" type="button">✎ Режим редактирования</button>
+    <button class="auth-logout topbar-logout" id="authLogout" type="button" hidden>Выйти</button>
+  </header>
+  <section class="tabs" id="tabs"></section>
+  <section id="rankingContent">
+    <section class="heading">
+      <h1 id="heading">Рейтинг вовлеченности лиц сообщества "Craft"</h1>
+      <p id="description">Особо выделены особые заслуги перед сообществом.</p>
+      <button class="info" id="infoButton" type="button">● Информация</button>
+      <div class="server"><span class="chest">📦</span><span><strong>IP СЕРВЕРА</strong><small id="serverAddress">mc.letopisrp.ru　◉</small></span></div>
+    </section>
+    <div class="table-head"><span>#</span><span>ИГРОК</span><span>ДОСТИЖЕНИЯ</span></div>
+    <div class="admin-note">Режим редактирования Craft. Добавляй игроков, загружай изображения и оформляй достижения.</div>
+    <section id="players"></section>
+  </section>
+</main>
+
+
+<div class="modal-backdrop" id="authModal" aria-hidden="true">
+ <section class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <button class="modal-close" id="closeAuth" aria-label="Закрыть">×</button>
+  <h2 id="authTitle">Вход администратора</h2>
+  <p>Войди через учётную запись Supabase. Доступ к редактированию будет предоставлен только если аккаунт добавлен в список администраторов Craft Rankings.</p>
+  <form id="authForm">
+   <label for="authEmail">Электронная почта</label><input id="authEmail" type="email" autocomplete="username" required>
+   <label for="authPassword">Пароль</label><input id="authPassword" type="password" autocomplete="current-password" required>
+   <button class="auth-submit" type="submit" id="authSubmit">Войти</button>
+  </form>
+  <div class="auth-message" id="authMessage" role="status"></div>
+  <div class="auth-status" id="authStatus" hidden></div>
+ </section>
+</div>
+
+<div class="modal-backdrop" id="infoModal" aria-hidden="true">
+  <section class="info-modal" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+    <button class="modal-close" id="closeInfo" aria-label="Закрыть">×</button>
+    <h2 id="infoModalTitle">О рейтинге и странице</h2>
+    <h3>Что это за рейтинг?</h3>
+    <p>Это рейтинг вовлечённости участников сообщества. Он отражает не только игровые результаты, но и вклад человека в жизнь сквада.</p>
+    <h3>Как формируются места?</h3>
+    <p>Позиции и оценки определяются вручную администрацией. Учитываются достижения за вайпы, активность, надёжность, игровая состоятельность и общая польза для сообщества. Особые заслуги могут быть отмечены отдельными достижениями.</p>
+    <h3>О странице</h3>
+    <p>На странице представлены отдельные рейтинги сообществ Craft и La Front. В профиле игрока можно посмотреть его звание, место и полученные достижения. Состав и порядок участников могут обновляться.</p>
+  </section>
+</div>
+
+<div class="modal-backdrop" id="profileModal" aria-hidden="true">
+  <section class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profileName">
+    <button class="modal-close" id="closeProfile" aria-label="Закрыть">×</button>
+    <img class="profile-avatar" id="profileAvatar" src="" alt="">
+    <h2 id="profileName">Player</h2>
+    <div class="profile-title" id="profileTitle">🏅 Combat title</div>
+    <div class="profile-region" id="profileRegion">Region</div>
+    <div class="profile-links">
+      <span>▣ <span id="profileNameMc">NameMC</span> ↗</span>
+      <span>View full profile ↗</span>
+    </div>
+    <div class="profile-section">
+      <div class="profile-label">МЕСТО</div>
+      <div class="profile-place">
+        <span class="place-rank" id="profileRank">1.</span>
+        <span class="place-result">🏆 ОБЩИЙ ЗАЧЁТ <small id="profilePoints">(450 очк.)</small></span>
+      </div>
+    </div>
+    <div class="profile-section">
+      <div class="profile-label">ДОСТИЖЕНИЯ</div>
+      <div class="public-achievements" id="profileAchievements"></div>
+    </div>
+    <div class="profile-section" id="achievementDetail" style="display:none"><div class="profile-label" id="achievementDetailTitle"></div><p id="achievementDetailText" style="color:#a9bdd7;font-size:12px;line-height:1.5"></p></div>
+  </section>
+</div>
+<div class="modal-backdrop" id="achievementModal" aria-hidden="true">
+ <section class="achievement-detail-modal" role="dialog" aria-modal="true" aria-labelledby="achievementModalName">
+  <button class="modal-close" id="closeAchievement" aria-label="Закрыть">×</button>
+  <div class="achievement-detail-top">
+   <div class="achievement-detail-image-wrap"><img class="achievement-detail-image" id="achievementModalImage" alt=""></div>
+   <div class="achievement-detail-intro">
+    <p>ДОСТИЖЕНИЕ СООБЩЕСТВА CRAFT</p>
+    <div class="achievement-detail-name" id="achievementModalName">Название достижения</div>
+   </div>
+  </div>
+  <div class="achievement-detail-bottom">
+   <div class="achievement-detail-meta"><strong>КЕМ ПОЛУЧЕНО</strong><br><span id="achievementModalBy">—</span><br><br><strong>КОГДА</strong><br><span id="achievementModalWhen">—</span></div>
+   <div class="achievement-detail-description"><strong>ОПИСАНИЕ ДОСТИЖЕНИЯ</strong><span id="achievementModalDescription"></span></div>
+  </div>
+ </section>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const modes=[['🏆','Рейтинг'],['🛠️','Craft'],['⚔️','La Front']];
+/* Игроки добавляются администратором непосредственно в таблице Craft. */
+const ratings = { Craft: [], 'La Front': [] };
+let data = ratings.Craft;
+let activeTab='Craft';
+let adminMode=false;
+
+// Supabase connection. Public visitors can read; admin editing requires an authenticated user listed in admin_users.
+const SUPABASE_URL = 'https://qmncvnpnmcuvjmfckbds.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_LOqdABRO3VG2xKM4xpr9eA_MtlR5jo_';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+let supabaseLoadError = '';
+let currentAdminUser = null;
+let authBusy = false;
+async function loadRankingsFromSupabase(){
+  try{
+    supabaseLoadError = '';
+    const [{data: players, error: playersError}, {data: links, error: linksError}] = await Promise.all([
+      supabaseClient.from('players').select('id,username,region,title,points,sort_order,description,community').order('sort_order',{ascending:true}),
+      supabaseClient.from('player_achievements').select('player_id,achievement_id,wipe_label,note,awarded_at,achievements(name,description,icon,is_special,sort_order)').order('awarded_at',{ascending:true})
+    ]);
+    if(playersError) throw playersError;
+    if(linksError) throw linksError;
+    const achievementsByPlayer = {};
+    (links||[]).forEach(link=>{
+      const a=link.achievements;
+      if(!a) return;
+      (achievementsByPlayer[link.player_id] ||= []).push({
+        name:a.name||'Достижение',
+        photo:a.icon||'',
+        description:a.description||'',
+        awardedBy:'',
+        awardedWhen:[link.wipe_label,link.awarded_at?new Date(link.awarded_at).toLocaleDateString('ru-RU'):''].filter(Boolean).join(' · '),
+        note:link.note||'',
+        special:!!a.is_special
+      });
+    });
+    const mapped={Craft:[],'La Front':[]};
+    (players||[]).forEach(p=>{
+      const community=p.community==='La Front'?'La Front':'Craft';
+      mapped[community].push({
+        id:p.id,
+        name:p.username||'',
+        title:p.title||p.region||'',
+        photo:'',
+        description:p.description||'',
+        photo:p.avatar_url||'',
+        points:p.points||0,
+        achievements:achievementsByPlayer[p.id]||[]
+      });
+    });
+    ratings.Craft=mapped.Craft;
+    ratings['La Front']=mapped['La Front'];
+    ratings.Craft.sort((a,b)=>(players.find(p=>p.id===a.id)?.sort_order||0)-(players.find(p=>p.id===b.id)?.sort_order||0));
+    ratings['La Front'].sort((a,b)=>(players.find(p=>p.id===a.id)?.sort_order||0)-(players.find(p=>p.id===b.id)?.sort_order||0));
+    data=ratings[activeTab];
+    render(document.querySelector('#search')?.value||'');
+  }catch(error){
+    supabaseLoadError=error?.message||String(error);
+    console.error('Supabase load failed:',error);
+    const root=document.querySelector('#players');
+    if(root){
+      const warning=document.createElement('div');
+      warning.className='empty-state';
+      warning.textContent='Не удалось загрузить рейтинг из базы данных. Проверь подключение и политики доступа Supabase.';
+      root.prepend(warning);
+    }
+  }
+}
+
+async function savePlayerToSupabase(player){
+  if(!currentAdminUser) throw new Error('Сначала войди в аккаунт администратора.');
+  const payload={
+    username:player.name.trim(),
+    title:player.title||null,
+    description:player.description||null,
+    avatar_url:player.photo||null,
+    points:Number(player.points)||0,
+    sort_order:Math.max(0,data.indexOf(player)+1),
+    community:activeTab
+  };
+  let result;
+  if(player.id){
+    result=await supabaseClient.from('players').update({...payload,updated_at:new Date().toISOString()}).eq('id',player.id).select('id').single();
+  }else{
+    result=await supabaseClient.from('players').insert(payload).select('id').single();
+  }
+  if(result.error) throw result.error;
+  if(result.data?.id) player.id=result.data.id;
+}
+async function deletePlayerFromSupabase(player){
+  if(!player.id) return;
+  if(!currentAdminUser) throw new Error('Сначала войди в аккаунт администратора.');
+  const {error}=await supabaseClient.from('players').delete().eq('id',player.id);
+  if(error) throw error;
+}
+async function saveCurrentOrder(){
+  if(!currentAdminUser) throw new Error('Нет прав администратора.');
+  for(let i=0;i<data.length;i++){
+    const player=data[i];
+    if(!player.id) continue;
+    const {error}=await supabaseClient.from('players').update({sort_order:i+1,updated_at:new Date().toISOString()}).eq('id',player.id);
+    if(error) throw error;
+  }
+}
+
+const symbols=['👾','🪄','🟢','⬡','🗡️','🪓','⚗️','💗','🪓'];
+
+const languages=[
+ {code:'en',name:'English',flag:'🇺🇸'},
+ {code:'es',name:'Español',flag:'🇪🇸'},
+ {code:'pt',name:'Português',flag:'🇧🇷'},
+ {code:'fr',name:'Français',flag:'🇫🇷'},
+ {code:'de',name:'Deutsch',flag:'🇩🇪'},
+ {code:'pl',name:'Polski',flag:'🇵🇱'},
+ {code:'it',name:'Italiano',flag:'🇮🇹'},
+ {code:'nl',name:'Nederlands',flag:'🇳🇱'},
+ {code:'ru',name:'Русский',flag:'🇷🇺'},
+ {code:'tr',name:'Türkçe',flag:'🇹🇷'},
+ {code:'cs',name:'Čeština',flag:'🇨🇿'},
+ {code:'sv',name:'Svenska',flag:'🇸🇪'}
+];
+const translations={
+ ru:{category:'Рейтинг',tab:'Craft',heading:'Рейтинг вовлеченности лиц сообщества "Craft"',subtitle:'Особо выделены особые заслуги перед сообществом.',search:'Поиск игрока...',language:'ЯЗЫК',info:'● Информация',player:'ИГРОК',region:'РЕГИОН',tiers:'ТИРЫ',empty:'Свободное место',place:'МЕСТО',overall:'🏆 ОБЩИЙ ЗАЧЁТ',tierLabel:'ТИРЫ',close:'Закрыть'},
+ en:{category:'Ranking',tab:'Craft',heading:'Engagement ranking of members of the "Craft" community',subtitle:'Special merits to the community are highlighted.',search:'Search player...',language:'LANGUAGE',info:'● Information',player:'PLAYER',region:'REGION',tiers:'TIERS',empty:'Vacant position',place:'PLACE',overall:'🏆 OVERALL RANK',tierLabel:'TIERS',close:'Close'},
+ es:{category:'Clasificación',tab:'Craft',heading:'Clasificación de participación de la comunidad "Craft"',subtitle:'Se destacan los méritos especiales para la comunidad.',search:'Buscar jugador...',language:'IDIOMA',info:'● Información',player:'JUGADOR',region:'REGIÓN',tiers:'NIVELES',empty:'Puesto vacante',place:'PUESTO',overall:'🏆 CLASIFICACIÓN GENERAL',tierLabel:'NIVELES',close:'Cerrar'},
+ pt:{category:'Classificação',tab:'Craft',heading:'Classificação de envolvimento da comunidade "Craft"',subtitle:'Méritos especiais para a comunidade são destacados.',search:'Pesquisar jogador...',language:'IDIOMA',info:'● Informação',player:'JOGADOR',region:'REGIÃO',tiers:'NÍVEIS',empty:'Vaga disponível',place:'POSIÇÃO',overall:'🏆 CLASSIFICAÇÃO GERAL',tierLabel:'NÍVEIS',close:'Fechar'},
+ fr:{category:'Classement',tab:'Craft',heading:'Classement de l’engagement des membres de la communauté « Craft »',subtitle:'Les mérites particuliers envers la communauté sont mis en évidence.',search:'Rechercher un joueur...',language:'LANGUE',info:'● Informations',player:'JOUEUR',region:'RÉGION',tiers:'NIVEAUX',empty:'Place libre',place:'PLACE',overall:'🏆 CLASSEMENT GÉNÉRAL',tierLabel:'NIVEAUX',close:'Fermer'},
+ de:{category:'Rangliste',tab:'Craft',heading:'Engagement-Rangliste der Mitglieder der Community „Craft“',subtitle:'Besondere Verdienste um die Community werden hervorgehoben.',search:'Spieler suchen...',language:'SPRACHE',info:'● Informationen',player:'SPIELER',region:'REGION',tiers:'STUFEN',empty:'Freier Platz',place:'PLATZ',overall:'🏆 GESAMTWERTUNG',tierLabel:'STUFEN',close:'Schließen'},
+ pl:{category:'Ranking',tab:'Craft',heading:'Ranking zaangażowania członków społeczności „Craft”',subtitle:'Wyróżniono szczególne zasługi dla społeczności.',search:'Szukaj gracza...',language:'JĘZYK',info:'● Informacje',player:'GRACZ',region:'REGION',tiers:'POZIOMY',empty:'Wolne miejsce',place:'MIEJSCE',overall:'🏆 WYNIK OGÓLNY',tierLabel:'POZIOMY',close:'Zamknij'},
+ it:{category:'Classifica',tab:'Craft',heading:'Classifica del coinvolgimento dei membri della community "Craft"',subtitle:'Sono evidenziati i meriti speciali verso la community.',search:'Cerca giocatore...',language:'LINGUA',info:'● Informazioni',player:'GIOCATORE',region:'REGIONE',tiers:'LIVELLI',empty:'Posto libero',place:'POSIZIONE',overall:'🏆 CLASSIFICA GENERALE',tierLabel:'LIVELLI',close:'Chiudi'},
+ nl:{category:'Ranglijst',tab:'Craft',heading:'Betrokkenheidsranglijst van leden van de "Craft"-community',subtitle:'Bijzondere verdiensten voor de community worden uitgelicht.',search:'Speler zoeken...',language:'TAAL',info:'● Informatie',player:'SPELER',region:'REGIO',tiers:'TIERS',empty:'Vrije plek',place:'PLAATS',overall:'🏆 ALGEMENE RANGLIJST',tierLabel:'TIERS',close:'Sluiten'},
+ tr:{category:'Sıralama',tab:'Craft',heading:'"Craft" topluluğu üyelerinin katılım sıralaması',subtitle:'Topluluğa yönelik özel katkılar öne çıkarılmıştır.',search:'Oyuncu ara...',language:'DİL',info:'● Bilgi',player:'OYUNCU',region:'BÖLGE',tiers:'KADEMELER',empty:'Boş pozisyon',place:'SIRA',overall:'🏆 GENEL SIRALAMA',tierLabel:'KADEMELER',close:'Kapat'},
+ cs:{category:'Žebříček',tab:'Craft',heading:'Žebříček zapojení členů komunity „Craft“',subtitle:'Zvýrazněny jsou mimořádné zásluhy pro komunitu.',search:'Hledat hráče...',language:'JAZYK',info:'● Informace',player:'HRÁČ',region:'REGION',tiers:'ÚROVNĚ',empty:'Volné místo',place:'POŘADÍ',overall:'🏆 CELKOVÉ POŘADÍ',tierLabel:'ÚROVNĚ',close:'Zavřít'},
+ sv:{category:'Ranking',tab:'Craft',heading:'Engagemangsranking för medlemmar i communityn ”Craft”',subtitle:'Särskilda insatser för communityn lyfts fram.',search:'Sök spelare...',language:'SPRÅK',info:'● Information',player:'SPELARE',region:'REGION',tiers:'NIVÅER',empty:'Ledig plats',place:'PLACERING',overall:'🏆 TOTALRANKING',tierLabel:'NIVÅER',close:'Stäng'}
+};
+let currentLanguage='ru';
+const languageToggle=document.querySelector('#languageToggle');
+const languageMenu=document.querySelector('#languageMenu');
+const languageGrid=document.querySelector('#languageGrid');
+function applyLanguage(code){
+ currentLanguage=code;
+ const t=translations[code]||translations.ru;
+ const lang=languages.find(x=>x.code===code)||languages[8];
+ document.documentElement.lang=code;
+ languageToggle.textContent=lang.flag;
+ languageToggle.setAttribute('aria-label',lang.name);
+ document.querySelector('#languageTitle').textContent=t.language;
+ document.querySelector('#search').placeholder=t.search;
+ document.querySelector('#heading').textContent=t.heading;
+ document.querySelector('#description').textContent=t.subtitle;
+ document.querySelector('.info').textContent=t.info;
+ const heads=document.querySelectorAll('.table-head span');
+ if(heads.length===4){heads[1].textContent=t.player;heads[2].textContent=t.tiers;}
+ const category=document.querySelector('.category-tab');
+ if(category) category.innerHTML=`<span class="tabicon">🏆</span>${t.category}`;
+ const craft=document.querySelector('.tab-button');
+ if(craft) craft.innerHTML=`<span class="tabicon">🛠️</span>${t.tab}`;
+ document.querySelectorAll('.empty-label').forEach(el=>el.textContent=t.empty);
+ document.querySelectorAll('.profile-label')[0].textContent=t.place;
+ document.querySelector('.place-result').childNodes[0].textContent=t.overall+' ';
+ document.querySelector('#closeProfile').setAttribute('aria-label',t.close);
+ languageGrid.querySelectorAll('.language-option').forEach(el=>{
+   const selected=el.dataset.code===code;
+   el.classList.toggle('selected',selected);
+   el.querySelector('.check').textContent=selected?'✓':'';
+ });
+}
+languages.forEach(lang=>{
+ const b=document.createElement('button');b.type='button';b.className='language-option';b.dataset.code=lang.code;
+ b.innerHTML=`<span class="lang-flag">${lang.flag}</span><span>${lang.name}</span><span class="check"></span>`;
+ b.addEventListener('click',()=>{applyLanguage(lang.code);languageMenu.classList.remove('open');languageToggle.setAttribute('aria-expanded','false');});
+ languageGrid.appendChild(b);
+});
+languageToggle.addEventListener('click',e=>{
+ e.stopPropagation();const open=languageMenu.classList.toggle('open');
+ languageToggle.setAttribute('aria-expanded',String(open));
+});
+document.addEventListener('click',e=>{
+ if(!languageMenu.contains(e.target)&&e.target!==languageToggle){languageMenu.classList.remove('open');languageToggle.setAttribute('aria-expanded','false');}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){languageMenu.classList.remove('open');languageToggle.setAttribute('aria-expanded','false');}});
+applyLanguage('ru');
+
+const tabs=document.querySelector('#tabs');
+modes.forEach((m,i)=>{
+ const b=document.createElement(i===0?'div':'button');
+ b.className='tab'+(i===0?' category-tab':'');
+ if(i!==0){
+   b.type='button';
+   b.classList.add('active');
+   b.addEventListener('click',()=>{
+     activeTab=m[1];
+     data=ratings[activeTab];
+     document.querySelector('#serverAddress').textContent=(activeTab==='Craft'?'mc.letopisrp.ru':'mc.politvers.ru:25565')+'　◉';
+     document.querySelectorAll('.tabs .tab-button').forEach(x=>x.classList.remove('active'));
+     b.classList.add('active');
+     const baseHeading=(translations[currentLanguage]||translations.ru).heading;
+     document.querySelector('#heading').textContent=m[1]==='Craft'
+       ? baseHeading
+       : `Рейтинг вовлеченности лиц сообщества "${m[1]}"`;
+     document.querySelector('#rankingContent').style.display='block';
+     render(document.querySelector('#search').value);
+     const note=document.querySelector('.admin-note');
+     if(note) note.textContent=`Режим редактирования ${activeTab}. Добавляй игроков, загружай изображения и оформляй достижения.`;
+   });
+   b.classList.add('tab-button');
+ }
+ b.innerHTML=`<span class="tabicon">${m[0]}</span>${m[1]}`;
+ /* «Рейтинг» — только заголовок категории, без обработчика и возможности перехода. */
+ tabs.appendChild(b);
+});
+function tierClass(t){return t==='—'?'gray':t.startsWith('LT')?'orange':t==='HT4'?'purple':''}
+function render(q=''){
+ const root=document.querySelector('#players');root.innerHTML='';
+ const query=q.trim().toLowerCase();
+ const visible=data.filter(d=>!query||d.name.toLowerCase().includes(query));
+ visible.forEach((d)=>{
+  const actualRank=data.indexOf(d)+1;d.rank=actualRank;
+  if(d.editing){root.appendChild(renderEditor(d));return;}
+  const row=document.createElement('article');row.className='player'+(adminMode?' admin-existing':'');row.tabIndex=0;
+  if(adminMode){
+   row.draggable=true;
+   const handle=document.createElement('div');handle.className='drag-handle';handle.title='Перетащить игрока';handle.setAttribute('aria-label','Перетащить игрока');handle.innerHTML='⠿';
+   handle.addEventListener('mousedown',()=>{row.dataset.dragArmed='1'});
+   row.addEventListener('dragstart',e=>{if(!row.dataset.dragArmed){e.preventDefault();return;}row.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(data.indexOf(d)));});
+   row.addEventListener('dragend',()=>{row.classList.remove('dragging');row.dataset.dragArmed='';document.querySelectorAll('.player.drag-over').forEach(x=>x.classList.remove('drag-over'));});
+   row.addEventListener('dragover',e=>{if(!adminMode||!document.querySelector('#search').value.trim()){e.preventDefault();row.classList.add('drag-over');}});
+   row.addEventListener('dragleave',()=>row.classList.remove('drag-over'));
+   row.addEventListener('drop',e=>{e.preventDefault();row.classList.remove('drag-over');const from=Number(e.dataTransfer.getData('text/plain'));const to=data.indexOf(d);if(Number.isInteger(from)&&from>=0&&from<data.length&&to>=0&&from!==to){const [moved]=data.splice(from,1);data.splice(to,0,moved);render(document.querySelector('#search').value);saveCurrentOrder().catch(err=>{alert('Не удалось сохранить порядок игроков: '+(err.message||err));loadRankingsFromSupabase();});}});
+   row.appendChild(handle);
+  }
+  const rankbox=document.createElement('div');rankbox.className='rankbox'+(actualRank<=3?' top'+actualRank:'');
+  rankbox.innerHTML=`<span class="rank-number">${actualRank}.</span>`;
+  const identity=document.createElement('div');identity.className='identity';
+  const avatar=document.createElement('img');avatar.className='avatar';avatar.src=d.photo||`https://mc-heads.net/avatar/${encodeURIComponent(d.name)}/100`;avatar.alt='';
+  const details=document.createElement('div');details.innerHTML=`<div class="name"></div><div class="sub"></div>`;
+  details.querySelector('.name').textContent=d.name;details.querySelector('.sub').textContent=d.title;
+  identity.append(avatar,details);
+  const tiers=document.createElement('div');tiers.className='tiers';tiers.tabIndex=0;tiers.setAttribute('aria-label','Достижения игрока. Прокрутите колесо мыши для просмотра остальных');
+  (d.achievements||[]).forEach(a=>{
+   const chip=document.createElement('button');chip.type='button';chip.className='tier achievement-tooltip';chip.dataset.tooltip=a.name||'Достижение';chip.setAttribute('aria-label',`Открыть достижение: ${a.name}`);
+   const img=document.createElement('img');img.src=a.photo||'';img.alt=a.name;img.style.cssText='width:21px;height:21px;object-fit:cover;border-radius:6px';
+   chip.appendChild(img);chip.addEventListener('click',e=>{e.stopPropagation();openAchievement(a)});tiers.appendChild(chip)
+  });
+  row.append(rankbox,identity,tiers);
+  if(adminMode){
+   const actions=document.createElement('div');actions.className='player-admin-actions';
+   const remove=document.createElement('button');remove.type='button';remove.className='remove-existing';remove.title='Удалить игрока';remove.setAttribute('aria-label','Удалить игрока');remove.textContent='▣';
+   remove.addEventListener('click',async e=>{e.stopPropagation();if(!confirm(`Удалить игрока «${d.name}» из рейтинга?`))return;remove.disabled=true;try{await deletePlayerFromSupabase(d);const i=data.indexOf(d);if(i>=0)data.splice(i,1);render(document.querySelector('#search').value);}catch(err){alert('Не удалось удалить игрока: '+(err.message||err));remove.disabled=false;}});
+   const edit=document.createElement('button');edit.type='button';edit.className='edit-existing';edit.title='Редактировать игрока';edit.setAttribute('aria-label','Редактировать игрока');edit.textContent='✎';
+   edit.addEventListener('click',e=>{e.stopPropagation();d.editing=true;render(document.querySelector('#search').value);});
+   actions.append(remove,edit);row.appendChild(actions);
+  }
+  row.addEventListener('click',()=>openProfile(d));row.addEventListener('keydown',e=>{if(e.key==='Enter')openProfile(d)});root.appendChild(row);
+ });
+ if(adminMode){
+  const add=document.createElement('button');add.className='admin-add';add.type='button';add.innerHTML='<span class="plus">＋</span><span>Добавить игрока</span>';
+  add.addEventListener('click',()=>{const d={name:'',title:'',photo:'',achievements:[],editing:true};data.push(d);render();});root.appendChild(add);
+ }else if(data.length===0){
+  const empty=document.createElement('div');empty.className='empty-state';empty.textContent='Пока в рейтинге нет игроков.';root.appendChild(empty);
+ }
+}
+function renderEditor(d){
+ const row=document.createElement('article');row.className='player editor-row';
+ const rank=data.indexOf(d)+1;
+ const rankbox=document.createElement('div');rankbox.className='rankbox'+(rank<=3?' top'+rank:'');rankbox.innerHTML=`<span class="rank-number">${rank}.</span>`;
+ const main=document.createElement('div');main.className='editor-main';
+ const picker=document.createElement('button');picker.type='button';picker.className='photo-picker';picker.innerHTML=d.photo?`<img src="${d.photo}" alt="Фото игрока">`:'<span class="photo-icon">＋</span><span>Добавить фотографию</span>';
+ const photoInput=document.createElement('input');photoInput.type='file';photoInput.accept='image/*';photoInput.hidden=true;photoInput.addEventListener('change',()=>readImage(photoInput.files[0],url=>{d.photo=url;render()}));picker.addEventListener('click',()=>photoInput.click());
+ const fields=document.createElement('div');fields.className='editor-fields';
+ const name=document.createElement('input');name.placeholder='Имя игрока';name.value=d.name;name.addEventListener('input',()=>d.name=name.value);
+ const title=document.createElement('input');title.placeholder='Звание';title.value=d.title;title.addEventListener('input',()=>d.title=title.value);
+ fields.append(name,title);main.append(picker,photoInput,fields);
+ const achs=document.createElement('div');achs.className='editor-achievements';achs.title='Нажмите здесь и прокрутите колесо мыши, чтобы посмотреть остальные достижения';achs.tabIndex=0;
+ (d.achievements||[]).forEach(a=>{
+  const wrap=document.createElement('span');wrap.className='achievement-chip-wrap';
+  const chip=document.createElement('button');chip.type='button';chip.className='achievement-chip achievement-tooltip';chip.dataset.tooltip=a.name||'Достижение';chip.setAttribute('aria-label',`Открыть достижение: ${a.name}`);
+  if(a.photo){const img=document.createElement('img');img.src=a.photo;img.alt=a.name;chip.appendChild(img)}else{chip.textContent='✦'}
+  chip.addEventListener('click',()=>openAchievement(a));wrap.appendChild(chip);
+  const manage=document.createElement('span');manage.className='achievement-manage';
+  const editAch=document.createElement('button');editAch.type='button';editAch.className='ach-edit';editAch.title='Редактировать достижение';editAch.textContent='✎';
+  editAch.addEventListener('click',e=>{e.stopPropagation();if(row.querySelector('.achievement-form'))return;row.appendChild(makeAchievementForm(d,a));});
+  const deleteAch=document.createElement('button');deleteAch.type='button';deleteAch.className='ach-delete';deleteAch.title='Удалить достижение';deleteAch.textContent='×';
+  deleteAch.addEventListener('click',e=>{e.stopPropagation();if(confirm(`Удалить достижение «${a.name}»?`)){const i=d.achievements.indexOf(a);if(i>=0)d.achievements.splice(i,1);render();}});
+  manage.append(editAch,deleteAch);wrap.appendChild(manage);achs.appendChild(wrap)
+ });
+ const addAch=document.createElement('button');addAch.type='button';addAch.className='add-achievement';addAch.textContent='+';addAch.title='Добавить достижение';addAch.addEventListener('click',()=>{if(row.querySelector('.achievement-form'))return;row.appendChild(makeAchievementForm(d));});achs.appendChild(addAch);
+ const actions=document.createElement('div');actions.className='editor-actions';
+ const save=document.createElement('button');save.className='save-player';save.textContent='Сохранить';save.addEventListener('click',async()=>{if(!d.name.trim()){name.focus();name.placeholder='Сначала впиши имя игрока';return;}save.disabled=true;save.textContent='Сохранение…';try{await savePlayerToSupabase(d);d.editing=false;await loadRankingsFromSupabase();}catch(err){alert('Не удалось сохранить игрока в Supabase: '+(err.message||err));save.disabled=false;save.textContent='Сохранить';}});
+ const del=document.createElement('button');del.className='delete-player';del.textContent='Удалить плашку';del.addEventListener('click',async()=>{if(d.id&&!confirm(`Удалить игрока «${d.name}» из базы?`))return;del.disabled=true;try{await deletePlayerFromSupabase(d);const i=data.indexOf(d);if(i>=0)data.splice(i,1);render();}catch(err){alert('Не удалось удалить игрока: '+(err.message||err));del.disabled=false;}});
+ actions.append(save,del);row.append(rankbox,main,achs,actions);return row;
+}
+function makeAchievementForm(d,existing=null){
+ const form=document.createElement('div');form.className='achievement-form';let photo=existing?.photo||'';
+ const pick=document.createElement('button');pick.type='button';pick.className='badge-picker';
+ pick.innerHTML=photo?`<img src="${photo}" alt="Значок">`:'＋';
+ const file=document.createElement('input');file.type='file';file.accept='image/*';file.hidden=true;
+ pick.addEventListener('click',()=>file.click());file.addEventListener('change',()=>readImage(file.files[0],url=>{photo=url;pick.innerHTML=`<img src="${url}" alt="Значок">`}));
+ const fields=document.createElement('div');fields.className='form-fields';
+ const name=document.createElement('input');name.placeholder='Название достижения';name.value=existing?.name||'';
+ const desc=document.createElement('textarea');desc.placeholder='Описание достижения';desc.value=existing?.description||'';
+ const awardedBy=document.createElement('input');awardedBy.placeholder='Кем получено';awardedBy.value=existing?.awardedBy||d.name||'';
+ const awardedWhen=document.createElement('input');awardedWhen.placeholder='Когда получено (например, Вайп 4)';awardedWhen.value=existing?.awardedWhen||'';
+ fields.append(name,desc,awardedBy,awardedWhen);
+ const actions=document.createElement('div');actions.className='form-actions';
+ const cancel=document.createElement('button');cancel.textContent='Отмена';cancel.addEventListener('click',()=>form.remove());
+ const save=document.createElement('button');save.className='save-achievement';save.textContent=existing?'Сохранить изменения':'Сохранить достижение';
+ save.addEventListener('click',()=>{
+  if(!name.value.trim()){name.focus();return;}
+  const updated={name:name.value.trim(),description:desc.value.trim(),photo,awardedBy:awardedBy.value.trim(),awardedWhen:awardedWhen.value.trim()};
+  if(existing){Object.assign(existing,updated)}else{d.achievements.push(updated)}
+  render()
+ });
+ actions.append(cancel,save);form.append(pick,file,fields,actions);return form;
+}
+function readImage(file,callback){if(!file)return;const reader=new FileReader();reader.onload=()=>callback(reader.result);reader.readAsDataURL(file);}
+function openProfile(d){
+ const modal=document.querySelector('#profileModal');
+ document.querySelector('#profileAvatar').src=d.photo||`https://mc-heads.net/avatar/${encodeURIComponent(d.name)}/100`;
+ document.querySelector('#profileName').textContent=d.name;
+ document.querySelector('#profileNameMc').textContent=d.name;
+ document.querySelector('#profileTitle').textContent=d.title||'Без звания';
+ document.querySelector('#profileRegion').textContent='Craft';
+ document.querySelector('#profileRank').textContent=d.rank+'.';
+ document.querySelector('#profilePoints').textContent='';
+ const box=document.querySelector('#profileTiers');if(box)box.innerHTML='';
+ const achBox=document.querySelector('#profileAchievements');achBox.innerHTML='';
+ const detail=document.querySelector('#achievementDetail');detail.style.display='none';
+ (d.achievements||[]).forEach(a=>{const card=document.createElement('button');card.type='button';card.className='public-achievement';if(a.photo){const img=document.createElement('img');img.src=a.photo;card.appendChild(img)}const title=document.createElement('b');title.textContent=a.name;card.appendChild(title);card.addEventListener('click',()=>openAchievement(a));achBox.appendChild(card)});
+ if(!(d.achievements||[]).length)achBox.textContent='Пока нет достижений.';
+ modal.classList.add('open');modal.setAttribute('aria-hidden','false');
+}
+function openAchievement(a){
+ const modal=document.querySelector('#achievementModal');
+ const image=document.querySelector('#achievementModalImage');
+ image.src=a.photo||'';image.style.visibility=a.photo?'visible':'hidden';
+ document.querySelector('#achievementModalName').textContent=a.name||'Достижение';
+ document.querySelector('#achievementModalBy').textContent=a.awardedBy||'Не указано';
+ document.querySelector('#achievementModalWhen').textContent=a.awardedWhen||'Не указано';
+ document.querySelector('#achievementModalDescription').textContent=a.description||'Описание не добавлено.';
+ modal.classList.add('open');modal.setAttribute('aria-hidden','false');
+}
+function closeAchievement(){const m=document.querySelector('#achievementModal');m.classList.remove('open');m.setAttribute('aria-hidden','true')}
+document.querySelector('#closeAchievement').addEventListener('click',closeAchievement);
+document.querySelector('#achievementModal').addEventListener('click',e=>{if(e.target.id==='achievementModal')closeAchievement()});
+function closeProfile(){const m=document.querySelector('#profileModal');m.classList.remove('open');m.setAttribute('aria-hidden','true')}
+function openInfo(){const m=document.querySelector('#infoModal');m.classList.add('open');m.setAttribute('aria-hidden','false')}
+function closeInfo(){const m=document.querySelector('#infoModal');m.classList.remove('open');m.setAttribute('aria-hidden','true')}
+document.querySelector('#infoButton').addEventListener('click',openInfo);
+document.querySelector('#closeInfo').addEventListener('click',closeInfo);
+document.querySelector('#infoModal').addEventListener('click',e=>{if(e.target.id==='infoModal')closeInfo()});
+document.querySelector('#closeProfile').addEventListener('click',closeProfile);
+document.querySelector('#profileModal').addEventListener('click',e=>{if(e.target.id==='profileModal')closeProfile()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeAchievement();closeProfile();closeInfo()}});
+document.querySelector('#search').disabled=false;
+document.querySelector('#search').addEventListener('input',e=>render(e.target.value));
+const authModal=document.querySelector('#authModal');
+function showAuthModal(){authModal.classList.add('open');authModal.setAttribute('aria-hidden','false');document.querySelector('#authMessage').textContent='';document.querySelector('#authMessage').classList.remove('ok');}
+function hideAuthModal(){authModal.classList.remove('open');authModal.setAttribute('aria-hidden','true');}
+function setAdminUI(isAdmin,user=null){
+ currentAdminUser=isAdmin?user:null;
+ const b=document.querySelector('#adminToggle');
+ const logout=document.querySelector('#authLogout');
+ logout.hidden=!isAdmin;
+ if(!isAdmin){adminMode=false;document.body.classList.remove('admin-mode');b.classList.remove('active');b.textContent='✎ Войти администратору';}
+ else{b.textContent=adminMode?'✓ Редактирование включено':'✎ Режим редактирования';b.classList.toggle('active',adminMode);}
+ render(document.querySelector('#search').value);
+}
+async function verifyAdminSession(session){
+ if(!session?.user){setAdminUI(false);return false;}
+ const {data,error}=await supabaseClient.from('admin_users').select('user_id').eq('user_id',session.user.id).maybeSingle();
+ if(error){console.error('Admin verification failed:',error);setAdminUI(false);return false;}
+ if(!data){await supabaseClient.auth.signOut();setAdminUI(false);return false;}
+ setAdminUI(true,session.user);return true;
+}
+document.querySelector('#adminToggle').addEventListener('click',async()=>{
+ if(!currentAdminUser){showAuthModal();return;}
+ adminMode=!adminMode;document.body.classList.toggle('admin-mode',adminMode);
+ const b=document.querySelector('#adminToggle');b.classList.toggle('active',adminMode);b.textContent=adminMode?'✓ Редактирование включено':'✎ Режим редактирования';render(document.querySelector('#search').value);
+});
+document.querySelector('#closeAuth').addEventListener('click',hideAuthModal);
+authModal.addEventListener('click',e=>{if(e.target===authModal)hideAuthModal();});
+document.querySelector('#authForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(authBusy)return;authBusy=true;
+ const submit=document.querySelector('#authSubmit'),msg=document.querySelector('#authMessage');
+ submit.disabled=true;submit.textContent='Проверка…';msg.classList.remove('ok');msg.textContent='';
+ try{
+  const email=document.querySelector('#authEmail').value.trim();
+  const password=document.querySelector('#authPassword').value;
+  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  const allowed=await verifyAdminSession(data.session);
+  if(!allowed){msg.textContent='Этот аккаунт не имеет прав администратора Craft Rankings.';return;}
+  msg.classList.add('ok');msg.textContent='Вход выполнен. Теперь можно включить режим редактирования.';
+  document.querySelector('#authStatus').hidden=false;document.querySelector('#authStatus').textContent='Выполнен вход: '+(data.user.email||'администратор');
+  setTimeout(hideAuthModal,900);
+ }catch(err){msg.textContent=err?.message||'Не удалось выполнить вход.';}
+ finally{authBusy=false;submit.disabled=false;submit.textContent='Войти';}
+});
+document.querySelector('#authLogout').addEventListener('click',async()=>{
+ await supabaseClient.auth.signOut();setAdminUI(false);document.querySelector('#authStatus').hidden=true;document.querySelector('#authMessage').textContent='Вы вышли из аккаунта.';document.querySelector('#authMessage').classList.add('ok');
+});
+supabaseClient.auth.getSession().then(({data})=>verifyAdminSession(data.session));
+supabaseClient.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>verifyAdminSession(session),0);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideAuthModal();});
+render();
+loadRankingsFromSupabase();
+
+// Delegated drag-to-scroll: работает и для строк, созданных динамически.
+(()=>{
+ let active=null;
+ document.addEventListener('pointerdown',e=>{
+  if(e.button!==0) return;
+  const strip=e.target.closest('.tiers,.editor-achievements');
+  if(!strip || strip.scrollWidth<=strip.clientWidth) return;
+  // Клик по самой иконке должен открывать достижение, а не начинать прокрутку.
+  if(e.target.closest('.achievement-tooltip,.achievement-manage,button')) return;
+  active={strip,startX:e.clientX,startScroll:strip.scrollLeft,pointerId:e.pointerId};
+  strip.classList.add('is-dragging');
+  e.preventDefault();
+ });
+ document.addEventListener('pointermove',e=>{
+  if(!active || e.pointerId!==active.pointerId) return;
+  const dx=e.clientX-active.startX;
+  active.strip.scrollLeft=active.startScroll-dx;
+ });
+ const stop=e=>{
+  if(!active || (e.pointerId!==undefined && e.pointerId!==active.pointerId)) return;
+  active.strip.classList.remove('is-dragging');
+  active=null;
+ };
+ document.addEventListener('pointerup',stop);
+ document.addEventListener('pointercancel',stop);
+})();
+
+</script>
+</body>
+</html>
