@@ -319,9 +319,60 @@ button,a,.player,.tab,.search,.profile-links span{transition:background-color .1
 .tiers.is-dragging,.editor-achievements.is-dragging{cursor:grabbing}
 .tiers img,.editor-achievements img{-webkit-user-drag:none;user-drag:none}
 
+
+/* Seasonal winter decoration — visual only; does not affect ranking or admin logic. */
+#holiday-lights{
+  position:fixed;top:0;left:0;width:100%;height:34px;z-index:1000;
+  pointer-events:none;overflow:hidden;
+}
+#holiday-lights .wire{
+  position:absolute;left:-1%;top:-11px;width:102%;height:30px;
+  border-top:2px solid rgba(178,195,216,.55);border-radius:50%;
+  filter:drop-shadow(0 1px 2px #0008);
+}
+#holiday-lights .bulbs{position:absolute;inset:0;display:flex;justify-content:space-around;align-items:flex-start}
+#holiday-lights .bulb{
+  position:relative;display:block;width:7px;height:11px;margin-top:8px;border-radius:50% 50% 45% 45%;
+  background:var(--bulb-color);box-shadow:0 0 5px 2px var(--bulb-glow),0 0 13px 3px var(--bulb-glow);
+  animation:holidayGlow 2.4s ease-in-out infinite alternate;
+}
+#holiday-lights .bulb::before{
+  content:"";position:absolute;left:2px;top:-3px;width:3px;height:4px;border-radius:2px 2px 0 0;background:#8795a7;
+}
+@keyframes holidayGlow{from{opacity:.62;filter:brightness(.85)}to{opacity:1;filter:brightness(1.3)}}
+#holiday-snow{
+  position:fixed;inset:0;z-index:999;overflow:hidden;pointer-events:none;
+}
+#holiday-snow .flake{
+  position:absolute;top:-24px;left:var(--x);color:#eaf5ff;opacity:var(--opacity);
+  font-size:var(--size);text-shadow:0 0 5px #b8d9ff88;
+  animation:holidayFall var(--duration) linear var(--delay) infinite;
+  will-change:transform;
+}
+@keyframes holidayFall{
+  0%{transform:translate3d(0,-5vh,0) rotate(0deg)}
+  50%{transform:translate3d(var(--drift),52vh,0) rotate(180deg)}
+  100%{transform:translate3d(calc(var(--drift) * -.45),110vh,0) rotate(360deg)}
+}
+@media(prefers-reduced-motion:reduce){
+  #holiday-lights .bulb{animation:none}
+  #holiday-snow .flake{animation:none;display:none}
+}
+@media(max-width:650px){
+  #holiday-lights{height:27px}
+  #holiday-lights .bulb{width:5px;height:8px;margin-top:7px}
+}
+
 </style>
 </head>
 <body>
+
+<div id="holiday-lights" aria-hidden="true">
+  <div class="wire"></div>
+  <div class="bulbs"></div>
+</div>
+<div id="holiday-snow" aria-hidden="true"></div>
+
 <main class="page">
   <header class="topbar">
     <img class="logo" src="craft-community-wordmark.png" alt="Ranking Community Craft Squad">
@@ -423,6 +474,47 @@ button,a,.player,.tab,.search,.profile-links span{transition:background-color .1
 </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+// Seasonal decoration: generated independently of the ranking interface.
+(function initHolidayDecorations(){
+  const lights=document.querySelector('#holiday-lights .bulbs');
+  const snow=document.querySelector('#holiday-snow');
+  if(!lights || !snow) return;
+
+  const colors=[
+    ['#48c9ff','rgba(72,201,255,.9)'],
+    ['#ffd34e','rgba(255,211,78,.9)'],
+    ['#ff6478','rgba(255,100,120,.9)'],
+    ['#48e0ad','rgba(72,224,173,.9)'],
+    ['#aa8cff','rgba(170,140,255,.9)']
+  ];
+  for(let i=0;i<34;i++){
+    const bulb=document.createElement('span');
+    const color=colors[i%colors.length];
+    bulb.className='bulb';
+    bulb.style.setProperty('--bulb-color',color[0]);
+    bulb.style.setProperty('--bulb-glow',color[1]);
+    bulb.style.animationDelay=`${(i%7)*-.31}s`;
+    lights.appendChild(bulb);
+  }
+  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const count=window.innerWidth<650?22:42;
+    for(let i=0;i<count;i++){
+      const flake=document.createElement('span');
+      flake.className='flake';
+      flake.textContent=i%4===0?'✦':'•';
+      flake.style.setProperty('--x',`${Math.random()*100}%`);
+      flake.style.setProperty('--size',`${4+Math.random()*8}px`);
+      flake.style.setProperty('--opacity',`${.28+Math.random()*.55}`);
+      flake.style.setProperty('--duration',`${10+Math.random()*17}s`);
+      flake.style.setProperty('--delay',`${-Math.random()*24}s`);
+      flake.style.setProperty('--drift',`${-45+Math.random()*90}px`);
+      snow.appendChild(flake);
+    }
+  }
+})();
+</script>
 <script>
 const modes=[['🏆','Рейтинг'],['🛠️','Craft'],['⚔️','La Front']];
 /* Игроки добавляются администратором непосредственно в таблице Craft. */
